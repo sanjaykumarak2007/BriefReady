@@ -19,7 +19,12 @@ import type {
 import { createId } from "./utils";
 import { detectVagueTerms } from "./vague-lexicon";
 
-const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const FALLBACK_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-flash-latest",
+];
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const DEFAULT_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS || "25000");
 
 export function isGeminiConfigured(): boolean {
@@ -27,7 +32,7 @@ export function isGeminiConfigured(): boolean {
 }
 
 export function getGeminiModelName(): string {
-  return DEFAULT_MODEL;
+  return process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
 }
 
 const ANALYSIS_SYSTEM_PROMPT = `You are BriefReady, a strict evidence-grounded requirements extraction engine.
@@ -97,100 +102,120 @@ async function callGeminiJson<T>(
     throw new Error("GEMINI_API_KEY is not configured.");
   }
 
-  const model = getGeminiModelName();
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    model
-  )}:generateContent`;
+  const primaryModel = getGeminiModelName();
+  const modelCandidates = Array.from(new Set([primaryModel, ...FALLBACK_MODELS]));
 
   let lastError: unknown;
 
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(
-      () => controller.abort(),
-      Number.isFinite(DEFAULT_TIMEOUT_MS) ? DEFAULT_TIMEOUT_MS : 25000
-    );
+  for (const model of modelCandidates) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      model
+    )}:generateContent`;
 
-    try {
-      const promptWithRetryNote =
-        attempt === 0
-          ? userPrompt
-          : `${userPrompt}\n\nIMPORTANT: Your previous response failed JSON schema validation. Return STRICTLY valid JSON matching every required field and type, with exact verbatim sourceQuote substrings.`;
+    let modelNotFound = false;
 
-      const res = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        signal: controller.signal,
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: systemPrompt }],
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(
+        () => controller.abort(),
+        Number.isFinite(DEFAULT_TIMEOUT_MS) ? DEFAULT_TIMEOUT_MS : 25000
+      );
+
+      try {
+        const promptWithRetryNote =
+          attempt === 0
+            ? userPrompt
+            : `${userPrompt}\n\nIMPORTANT: Your previous response failed JSON schema validation. Return STRICTLY valid JSON matching every required field and type, with exact verbatim sourceQuote substrings.`;
+
+        const res = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
           },
-          contents: [
-            {
-              role: "user",
-              parts: [{ text: promptWithRetryNote }],
+          signal: controller.signal,
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: systemPrompt }],
             },
-          ],
-          generationConfig: {
-            temperature: 0.1,
-            topP: 0.85,
-            responseMimeType: "application/json",
-            maxOutputTokens: 8192,
-          },
-        }),
-      });
+            contents: [
+              {
+                role: "user",
+                parts: [{ text: promptWithRetryNote }],
+              },
+            ],
+            generationConfig: {
+              temperature: 0.1,
+              topP: 0.85,
+              responseMimeType: "application/json",
+              maxOutputTokens: 8192,
+            },
+          }),
+        });
 
-      if (!res.ok) {
-        const errBody = await res.text().catch(() => "");
-        if (res.status === 401 || res.status === 403) {
-          throw new Error("Gemini API authentication failed. Check GEMINI_API_KEY.");
+        if (!res.ok) {
+          const errBody = await res.text().catch(() => "");
+          if (res.status === 401 || res.status === 403) {
+            throw new Error("Gemini API authentication failed. Check GEMINI_API_KEY.");
+          }
+          if (res.status === 429) {
+            throw new Error("Gemini API rate limit reached. Please retry shortly.");
+          }
+          if (res.status === 404) {
+            modelNotFound = true;
+            lastError = new Error(
+              `Gemini model "${model}" is not available (HTTP 404).`
+            );
+            break;
+          }
+          throw new Error(
+            `Gemini API returned HTTP ${res.status}. ${errBody ? "Upstream request rejected." : ""}`.trim()
+          );
         }
-        if (res.status === 429) {
-          throw new Error("Gemini API rate limit reached. Please retry shortly.");
+
+        const payload = (await res.json()) as {
+          candidates?: Array<{
+            finishReason?: string;
+            content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+          }>;
+        };
+
+        const candidate = payload.candidates?.[0];
+        if (candidate?.finishReason === "MAX_TOKENS") {
+          throw new Error("Gemini API response was truncated before finishing JSON output.");
         }
-        throw new Error(
-          `Gemini API returned HTTP ${res.status}. ${errBody ? "Upstream request rejected." : ""}`.trim()
-        );
-      }
 
-      const payload = (await res.json()) as {
-        candidates?: Array<{
-          finishReason?: string;
-          content?: { parts?: Array<{ text?: string }> };
-        }>;
-      };
+        const parts = candidate?.content?.parts ?? [];
+        const rawText =
+          parts.find((p) => !p.thought && typeof p.text === "string" && p.text.trim())?.text ??
+          parts[0]?.text;
+        if (!rawText) {
+          throw new Error("Gemini API returned an empty response.");
+        }
 
-      const candidate = payload.candidates?.[0];
-      if (candidate?.finishReason === "MAX_TOKENS") {
-        throw new Error("Gemini API response was truncated before finishing JSON output.");
+        const jsonText = extractJsonText(rawText);
+        const parsed = JSON.parse(jsonText);
+        return parseFn(parsed);
+      } catch (err) {
+        lastError = err;
+        if (err instanceof Error && err.name === "AbortError") {
+          lastError = new Error("Gemini API request timed out.");
+        }
+        // Don't retry auth/rate-limit errors
+        if (
+          lastError instanceof Error &&
+          (lastError.message.includes("authentication failed") ||
+            lastError.message.includes("rate limit"))
+        ) {
+          throw lastError;
+        }
+      } finally {
+        clearTimeout(timeoutId);
       }
+    }
 
-      const rawText = candidate?.content?.parts?.[0]?.text;
-      if (!rawText) {
-        throw new Error("Gemini API returned an empty response.");
-      }
-
-      const jsonText = extractJsonText(rawText);
-      const parsed = JSON.parse(jsonText);
-      return parseFn(parsed);
-    } catch (err) {
-      lastError = err;
-      if (err instanceof Error && err.name === "AbortError") {
-        lastError = new Error("Gemini API request timed out.");
-      }
-      // Don't retry auth/rate-limit errors
-      if (
-        lastError instanceof Error &&
-        (lastError.message.includes("authentication failed") ||
-          lastError.message.includes("rate limit"))
-      ) {
-        throw lastError;
-      }
-    } finally {
-      clearTimeout(timeoutId);
+    if (!modelNotFound) {
+      break;
     }
   }
 
@@ -213,8 +238,12 @@ export async function analyzeWithGemini(
 - confirmed (array of { title, explanation, category, sourceQuote })
 - exclusions (array of { title, explanation, category: "exclusion", sourceQuote })
 - unclear (array of { phrase, reason, suggestedClarification, category, sourceQuote })
+  - unclear.category MUST be one of: vague_term, feature, page_module, content, timeline, budget, client_responsibility, developer_responsibility, definition_of_done, constraint, design, technical, overview, exclusion
 - missing (array of { key, label, category, description, impact })
+  - missing.category MUST be one of: deadline, budget, pages, features, content, audience, technical, acceptance, responsibilities, constraints, other
+  - missing.impact MUST be EXACTLY one of: "critical", "high", "medium"
 - questions (array of { question, category, priority, rationale, linkedGapOrPhrase? })
+  - questions.category MUST be one of: critical_blocker, scope, timeline, budget, technical, content, design, acceptance
 - suggestedDeliverables (array of { title, details? })
 
 Hint — detected potentially vague terms in the text (verify context before flagging):
