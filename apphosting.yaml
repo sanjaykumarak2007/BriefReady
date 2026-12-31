@@ -1,0 +1,29 @@
+# Firebase App Hosting configuration for BriefReady (Next.js App Router)
+# Docs: https://firebase.google.com/docs/app-hosting/configure
+
+runConfig:
+  cpu: 1
+  memoryMiB: 512
+  minInstances: 0
+  maxInstances: 4
+  concurrency: 80
+
+env:
+  # Store your Google AI Studio API key as a Firebase App Hosting Secret:
+  #   firebase apphosting:secrets:set GEMINI_API_KEY
+  - variable: GEMINI_API_KEY
+    secret: GEMINI_API_KEY
+    availability:
+      - RUNTIME
+
+  # Optional: override the Gemini model used server-side
+  - variable: GEMINI_MODEL
+    value: gemini-2.5-flash
+    availability:
+      - RUNTIME
+
+  # Optional: server-side API request timeout (ms)
+  - variable: GEMINI_TIMEOUT_MS
+    value: "25000"
+    availability:
+      - RUNTIME

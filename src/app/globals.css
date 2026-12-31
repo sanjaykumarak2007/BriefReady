@@ -1,0 +1,84 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-canvas text-slate-100 antialiased selection:bg-sky-500/30 selection:text-sky-100;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  * {
+    @apply border-line;
+  }
+
+  mark {
+    background-color: transparent;
+    color: inherit;
+  }
+
+  *:focus-visible {
+    @apply outline-none ring-2 ring-sky-400/70 ring-offset-2 ring-offset-canvas;
+  }
+}
+
+@layer utilities {
+  .bg-grid-subtle {
+    background-image:
+      linear-gradient(to right, rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  .panel {
+    @apply rounded-xl border border-line bg-canvas-surface shadow-card;
+  }
+
+  .panel-elevated {
+    @apply rounded-xl border border-line bg-canvas-elevated shadow-card;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-b from-sky-400 to-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_1px_0_0_rgba(255,255,255,0.22)_inset,0_8px_20px_-8px_rgba(37,99,235,0.75)] transition-all hover:from-sky-300 hover:to-blue-500 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line-strong bg-canvas-subtle px-3.5 py-2 text-sm font-medium text-slate-200 transition-colors hover:border-slate-500/50 hover:bg-canvas-hover hover:text-white active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-rose-500/35 bg-rose-500/15 px-3.5 py-2 text-sm font-medium text-rose-200 transition-colors hover:bg-rose-500/25 hover:text-white disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .input-field {
+    @apply w-full rounded-lg border border-line-strong bg-canvas-elevated px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition-colors focus:border-sky-400/70 focus:bg-canvas-surface focus:outline-none focus:ring-2 focus:ring-sky-400/20;
+  }
+}
+
+/* Clean custom scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #070b14;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.36);
+}
