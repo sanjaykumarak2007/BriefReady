@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test tests/core-engine.test.ts tests/gemini-and-api.test.ts"
+    "test": "node --import tsx --test tests/core-engine.test.ts tests/gemini-and-api.test.ts tests/regressions.test.ts"
   },
   "dependencies": {
     "lucide-react": "^0.511.0",

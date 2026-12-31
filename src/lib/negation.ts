@@ -3,7 +3,7 @@ import type { HighlightSpan } from "./types";
 const NEGATION_PATTERNS: RegExp[] = [
   /\b(?:do\s+not|don't|dont)\s+(?:need|want|require|include|support|add|build|use)\b/i,
   /\b(?:no|not|never)\s+(?:need(?:ed)?|required?|necessary)\b/i,
-  /\bno\s+(?:online\s+payment|payment|login|account|signup|sign-up|app|mobile\s+app|delivery|pickup|blog|chat|cart|checkout|admin|database|cms|tracking|notifications?|email)\b/i,
+  /\bno\s+(?:online\s+payment|payment|login|account|signup|sign-up|app|mobile\s+app|delivery|pickup|blog|chat|cart|checkout|admin|database|cms|tracking|notification|email)s?\b/i,
   /\bwithout\s+(?:any\s+)?[a-z]/i,
   /\b(?:exclude|excluding|skip|omit|drop|leave\s+out|out\s+of\s+scope)\b/i,
   /\bnot\s+(?:needed|required|included|necessary|in\s+scope|planning\s+to|looking\s+for)\b/i,

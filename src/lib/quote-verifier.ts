@@ -65,6 +65,19 @@ function buildNormalizedMap(source: string): NormalizedMap {
   return { normalized, origStarts, origEnds };
 }
 
+const WORD_CHAR = /[\p{L}\p{M}\p{N}_]/u;
+
+// First occurrence that does not start or end in the middle of a word
+function indexOfWhole(text: string, part: string): number {
+  for (let i = text.indexOf(part); i !== -1; i = text.indexOf(part, i + 1)) {
+    const cutsStart = WORD_CHAR.test(part.charAt(0)) && WORD_CHAR.test(text.charAt(i - 1));
+    const end = i + part.length;
+    const cutsEnd = WORD_CHAR.test(part.charAt(part.length - 1)) && WORD_CHAR.test(text.charAt(end));
+    if (!cutsStart && !cutsEnd) return i;
+  }
+  return -1;
+}
+
 function normalizePlain(text: string): string {
   let out = "";
   let prevSpace = false;
@@ -113,7 +126,7 @@ export function verifySourceQuote(
   }
 
   // Pass 1: exact substring match
-  const exactIdx = sourceText.indexOf(cleaned);
+  const exactIdx = indexOfWhole(sourceText, cleaned);
   if (exactIdx !== -1) {
     return {
       status: "exact",
@@ -134,7 +147,7 @@ export function verifySourceQuote(
     return { status: "unverified", canonicalQuote: rawQuote.trim() };
   }
 
-  const normIdx = srcMap.normalized.indexOf(normQuote);
+  const normIdx = indexOfWhole(srcMap.normalized, normQuote);
   if (normIdx !== -1) {
     const startIdx = srcMap.origStarts[normIdx];
     const endIdx = srcMap.origEnds[normIdx + normQuote.length - 1];
@@ -155,7 +168,7 @@ export function verifySourceQuote(
   // Pass 3: trailing punctuation tolerance (e.g. model omitted or added a period)
   const strippedPunct = normQuote.replace(/[.!?,;:]+$/, "").trim();
   if (strippedPunct.length >= 6) {
-    const punctIdx = srcMap.normalized.indexOf(strippedPunct);
+    const punctIdx = indexOfWhole(srcMap.normalized, strippedPunct);
     if (punctIdx !== -1) {
       const startIdx = srcMap.origStarts[punctIdx];
       const endIdx = srcMap.origEnds[punctIdx + strippedPunct.length - 1];

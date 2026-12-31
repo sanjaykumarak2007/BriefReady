@@ -106,6 +106,17 @@ export function WorkspaceShell() {
   const submittingRef = useRef(false);
 
   // Check server AI configuration without exposing secrets
+  // Warn before a refresh or tab close discards unsaved work
+  useEffect(() => {
+    if (!inputText.trim() && !analysis) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [inputText, analysis]);
+
   useEffect(() => {
     let mounted = true;
     fetch("/api/health")

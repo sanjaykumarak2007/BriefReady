@@ -44,7 +44,7 @@ const FEATURE_PATTERNS: FeaturePattern[] = [
     title: "Appointment booking & scheduling",
     explanation: "Explicitly requests scheduling or booking appointments.",
     category: "feature",
-    regex: /\b(book\s+appointments?|appointment\s+booking|schedule\s+appointments?|slot\s+booking|table\s+booking|online\s+booking)\b/i,
+    regex: /\b(book\s+appointments?|appointment\s+booking|schedule\s+appointments?|slot\s+booking|table\s+booking|online\s+booking|booking\s+(?:page|form|system))\b/i,
   },
   {
     title: "User accounts / authentication",
