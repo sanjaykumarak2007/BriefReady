@@ -7,9 +7,12 @@ import {
   AlertTriangle,
   CheckCircle2,
   CheckSquare,
+  Download,
   FileText,
   GitCompareArrows,
   MessageSquareText,
+  Printer,
+  Send,
   ShieldAlert,
 } from "lucide-react";
 import {
@@ -74,6 +77,36 @@ interface ReanalyzeApiResponse {
     ReanalysisDiff,
     "replyId" | "newlyConfirmedIds" | "newlyUnclearIds" | "updatedSectionKeys"
   >;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function slugifyFilename(title: string): string {
+  const cleaned = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+  return cleaned || "project-brief";
+}
+
+function triggerFileDownload(filename: string, content: string): void {
+  const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function WorkspaceShell() {
@@ -731,6 +764,82 @@ export function WorkspaceShell() {
                 )
               }
             />
+
+            {/* Quick File Download, PDF Print & Client Message Actions */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/80 bg-slate-900/50 px-3.5 py-2.5 text-xs">
+              <span className="font-medium text-slate-400">
+                Client-ready actions
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const ext = exportFormat === "markdown" ? "md" : "txt";
+                    const name = `${slugifyFilename(analysis.projectTitle)}-brief.${ext}`;
+                    triggerFileDownload(name, formatBrief(analysis, exportFormat));
+                    notify(`Downloaded ${name}`, { variant: "success", durationMs: 2200 });
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800"
+                >
+                  <Download className="h-3.5 w-3.5 text-sky-400" />
+                  Download Brief (.{exportFormat === "markdown" ? "md" : "txt"})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const printWin = window.open("", "_blank", "noopener,noreferrer");
+                    if (!printWin) {
+                      notify("Popup blocked — allow popups to print or save as PDF.", {
+                        variant: "error",
+                        durationMs: 3000,
+                      });
+                      return;
+                    }
+                    const title = escapeHtml(analysis.projectTitle || "Project Brief");
+                    const body = escapeHtml(formatBrief(analysis, "plain"));
+                    printWin.document.write(
+                      `<!doctype html><html><head><meta charset="utf-8" /><title>${title} — BriefReady</title><style>body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:780px;margin:32px auto;padding:0 24px;color:#111827;line-height:1.55;}h1{font-size:22px;margin:0 0 6px;}p.meta{color:#6b7280;font-size:12px;margin:0 0 20px;border-bottom:1px solid #e5e7eb;padding-bottom:12px;}pre{white-space:pre-wrap;word-wrap:break-word;font-family:inherit;font-size:14px;margin:0;}</style></head><body><h1>${title}</h1><p class="meta">Generated with BriefReady · Source-verified project brief</p><pre>${body}</pre></body></html>`
+                    );
+                    printWin.document.close();
+                    printWin.focus();
+                    printWin.print();
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800"
+                >
+                  <Printer className="h-3.5 w-3.5 text-emerald-400" />
+                  Print / Save PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const openQs = analysis.questions
+                      .filter((q) => !q.answered)
+                      .slice(0, 5);
+                    if (openQs.length === 0) {
+                      notify("All questions are already marked answered.", {
+                        variant: "info",
+                        durationMs: 2200,
+                      });
+                      return;
+                    }
+                    const lines = openQs.map((q, idx) => `${idx + 1}. ${q.question}`);
+                    const msg = [
+                      "Hi, thanks for sharing your project details!",
+                      "Before I send an accurate timeline and quote, could you quickly clarify a few points?",
+                      "",
+                      ...lines,
+                      "",
+                      "Once you share these details, I'll finalize the project brief and next steps.",
+                    ].join("\n");
+                    handleCopy("ready-msg", "ready-to-send client message", msg);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-1.5 font-medium text-sky-200 transition hover:bg-sky-500/20"
+                >
+                  <Send className="h-3.5 w-3.5 text-sky-400" />
+                  Copy Client Message
+                </button>
+              </div>
+            </div>
 
             {/* Split-pane main grid */}
             <div className="grid min-w-0 gap-5 lg:grid-cols-12 lg:items-start">

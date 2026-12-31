@@ -48,8 +48,9 @@ STRICT CLASSIFICATION RULES:
 2. "exclusions": Any explicit NEGATION or exclusion (e.g. "I do not need online payments", "no mobile app", "without login").
    - NEVER put a negated requirement into "confirmed" as a positive feature!
    - Always place explicit negations inside "exclusions" with the exact verbatim sourceQuote.
-3. "unclear": Subjective, vague, or unquantified phrases (e.g., "simple", "modern", "ASAP", "next month", "user-friendly", "fast", "secure", "scalable", "affordable", "high quality", "attractive", "advanced", "easy to use").
+3. "unclear": Subjective, vague, or unquantified phrases (e.g., "simple", "clean", "modern", "ASAP", "next month", "flexible", "user-friendly", "fast", "secure", "scalable", "affordable", "professional", "seamless", "nice", "basic", "high quality", "attractive", "advanced", "easy to use").
    - Each item MUST include "phrase", "reason" (why it is ambiguous), "suggestedClarification" (concrete question), and exact verbatim "sourceQuote".
+   - If the client writes in Tamil, Hindi, Tanglish, Hinglish, or mixed languages, NEVER translate "sourceQuote" — copy the exact original wording and script from the client message so verbatim verification succeeds.
 4. "missing": Important scoping gaps absent from the message.
    - Check core areas: pages (required pages/screens), deadline (exact calendar date), budget (range/cap), content (who provides copy/photos/assets), acceptance (definition of done), audience (target users), technical (stack/payment provider/integrations), responsibilities (domain/hosting/maintenance), constraints (compliance/external dependencies).
    - Also check domain-specific gaps (e.g., fulfillment delivery vs pickup, product quantity, payment provider, target iOS/Android platforms).
@@ -76,6 +77,7 @@ STRICT RULES:
 4. List keys in "resolvedMissingKeys" ONLY if the client reply explicitly provides the missing information with concrete detail.
 5. Add concise "followUpQuestions" only if the reply creates a new ambiguity or blocker.
 6. NEVER invent or assume unstated requirements.
+7. If the client writes in Tamil, Hindi, Tanglish, Hinglish, or mixed languages, NEVER translate "sourceQuote" or "evidenceQuote" — keep the exact verbatim substring from the reply.
 
 Return ONLY valid JSON matching the exact schema. No markdown fences, no commentary.`;
 
