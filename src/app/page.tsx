@@ -85,7 +85,7 @@ const COMPARISON = [
 const FEATURES = [
   {
     title: "Programmatic Quote Verification",
-    desc: "Exact and whitespace/smart-quote normalized matching ensures every claim points to real client text.",
+    desc: "Exact and whitespace/smart-quote normalized matching checks that quotes appear in the client’s message. Review each item to confirm the interpretation.",
     icon: ShieldCheck,
   },
   {
@@ -163,7 +163,7 @@ export default function LandingPage() {
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Check className="h-3.5 w-3.5 text-emerald-400" />
-                  Session-only privacy
+                  No database storage
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Check className="h-3.5 w-3.5 text-emerald-400" />
@@ -326,7 +326,7 @@ export default function LandingPage() {
                   Zero database. Humans stay in control.
                 </h2>
                 <p className="mt-3 text-sm leading-relaxed text-slate-400">
-                  Client messages stay strictly in your current browser session and are never persisted on our servers or sent automatically to anyone.
+                  Your message is sent to our server and may be processed by Google Gemini for analysis. We don’t store it in a database, and nothing is sent to your client automatically.
                 </p>
               </div>
 
@@ -340,7 +340,7 @@ export default function LandingPage() {
                   {
                     icon: ShieldCheck,
                     title: "No Hidden Storage",
-                    desc: "In-memory session-only handling with a one-click reset button to wipe your active workspace instantly.",
+                    desc: "No database or browser storage, with a one-click reset button to wipe your active workspace instantly.",
                   },
                   {
                     icon: ClipboardCopy,

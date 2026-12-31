@@ -6,7 +6,6 @@ const PRODUCT_LINKS = [
   { href: "/workspace", label: "Open Workspace" },
   { href: "#how-it-works", label: "How it works" },
   { href: "#features", label: "Core features" },
-  { href: "#roadmap", label: "Round 3 roadmap" },
 ];
 
 const SAMPLE_LINKS = [
@@ -36,7 +35,7 @@ export function LandingFooter() {
             <div className="mt-5 flex flex-wrap items-center gap-2 text-[11px] font-medium">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-emerald-300">
                 <Lock className="h-3 w-3 shrink-0" />
-                Session-only · No database
+                No database storage
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-500/10 px-2.5 py-1 text-sky-300">
                 <ShieldCheck className="h-3 w-3 shrink-0" />

@@ -155,7 +155,7 @@ async function callGeminiJson<T>(
 
         if (!res.ok) {
           const errBody = await res.text().catch(() => "");
-          console.error("GEMINI HTTP:", res.status, errBody);
+          console.error("GEMINI HTTP:", res.status);
           if (res.status === 401 || res.status === 403) {
             throw new Error("Gemini API authentication failed. Check GEMINI_API_KEY.");
           }
@@ -198,7 +198,7 @@ async function callGeminiJson<T>(
         const parsed = JSON.parse(jsonText);
         return parseFn(parsed);
       } catch (err) {
-        console.error("GEMINI ERROR:", model, err);
+        console.error("GEMINI ERROR:", model, err instanceof Error ? err.name : "UnknownError");
         lastError = err;
         if (err instanceof Error && err.name === "AbortError") {
           lastError = new Error("Gemini API request timed out.");
